@@ -112,6 +112,7 @@ Kalau `VITE_API_URL` dikosongkan, frontend memakai **data contoh** (`frontend/sr
 | | `CORS_ORIGIN` | Alamat frontend yang boleh memanggil API, pisahkan dengan koma (default `http://localhost:5173`) |
 | | `TANGGAL_ACUAN` | Opsional, khusus demo dengan data mockup (lihat di bawah) |
 | | `BOT_API_KEY` | Opsional. Kunci untuk bot WhatsApp mengirim transaksi lewat header `x-api-key` |
+| | `OWNER_EMAIL` | Opsional. Email akun pemilik yang direset oleh perintah `/lupapassword` di bot WhatsApp. Kosong = perintah mati |
 | `frontend/.env` | `VITE_API_URL` | Alamat API, mis. `http://localhost:5000/api/v1`. Kosong = data contoh |
 | | `VITE_TANGGAL_ACUAN` | Opsional, khusus demo dengan data mockup (lihat di bawah) |
 
@@ -121,7 +122,7 @@ File `.env` tidak masuk ke Git. Jangan menyimpan kata sandi atau kunci di dalam 
 
 ## API
 
-Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authorization: Bearer <token>` dari login. Bot WhatsApp bisa memakai `x-api-key` (sesuai `BOT_API_KEY`), tetapi hanya untuk `POST /api/v1/transactions`.
+Semua alamat selain `/api/v1/health` dan `/api/v1/login` butuh header `Authorization: Bearer <token>` dari login. Bot WhatsApp bisa memakai `x-api-key` (sesuai `BOT_API_KEY`), tetapi hanya untuk rute bot (transaksi, ringkasan, ekspor) dan `POST /api/v1/bot/reset-password`.
 
 | Metode | Alamat | Fungsi |
 |---|---|---|
@@ -161,12 +162,18 @@ Sudah ada:
 - Data contoh dari dataset mockup tim
 - Bot WhatsApp tersambung ke backend Express dan PostgreSQL (simpan transaksi, `/rekap`, `/insight`, `/excel`)
 - Halaman Riwayat: tombol **Periksa** pada transaksi Perlu dicek untuk membetulkan jenis (masuk atau keluar), nominal, kategori, dan sumber uang lalu menyetujuinya, atau menghapusnya
+- Halaman Estimasi memakai hasil model tim DS (`ds-pipeline/prediksi.json`) bila berlaku untuk bulan yang dibutuhkan, dengan cadangan rata-rata sederhana dan label sumbernya
+- Kartu **Saran keuangan** di Dashboard (ringkasan dan saran dari ai-service, Gemini bila aktif, dengan cadangan aturan; hasilnya disimpan di tabel `insight_ai`)
+- Sudah di-deploy: frontend di Vercel, backend dan ai-service di Render, database di Neon (HTTPS dari layanan masing-masing)
+- Bot WhatsApp sudah diuji dengan nomor sungguhan dan Gemini, termasuk alur Perlu dicek lalu Periksa di dashboard
 
 Belum ada:
-- Atur ulang kata sandi otomatis lewat email. Kalau lupa, kata sandi baru dibuat tim pengembang dengan `scripts/buat_pengguna.js`
-- HTTPS. Sebelum dipublikasikan, pasang backend di belakang HTTPS agar token dan kata sandi tidak terkirim polos
-- Uji bot WhatsApp dengan nomor sungguhan dan kunci Gemini, serta model prediksi final
-- Deploy
+- Bot WhatsApp yang berjalan terus-menerus tanpa komputer. OpenWA membutuhkan Chrome dan sesi WhatsApp di komputer yang menyala, sehingga belum bisa di-deploy ke layanan gratis. Rencana: pindah ke WhatsApp Cloud API resmi (Meta)
+- Pembaruan otomatis model prediksi. `prediksi.json` dibuat manual dengan `forecast_pipeline.py` setiap akhir bulan, dan sementara baru berisi Desember 2026
+- Atur ulang kata sandi lewat email. Sementara, pemilik bisa mengirim `/lupapassword` ke bot WhatsApp (butuh bot menyala dan `OWNER_EMAIL` terisi), atau tim pengembang membuat kata sandi baru dengan `scripts/buat_pengguna.js`
+- Pencatatan transaksi dari dashboard. Pencatatan hanya lewat bot WhatsApp (komponen Catat Cepat dari kerja tim ada di `frontend/src/components/ModalCatatCepat.jsx`, tetapi belum dipasang dan belum tersambung ke backend Express)
+- Uji dengan pemilik UMKM sungguhan (dijadwalkan 24 sampai 31 Desember 2026)
+- `backend-flask/` adalah versi lama dari kerja tim AI dan tidak dipakai; arsitektur yang berjalan adalah Express, PostgreSQL, dan FastAPI (ai-service)
 
 ## Tim
 
